@@ -1,6 +1,37 @@
 ---
 name: vision-first
-description: Use at the very start of any Claude Code session in a working directory that lacks `.claude/vision-<session>.md` AND the user is asking for work (not chitchat or config) — run the opening anchor ritual before any tool call or code. Also use mid-session when about to Edit/Write an existing vision file (to STOP that edit), when about to summarize/compress/paraphrase a locked vision (to STOP that and bring back 原文整稿), OR when hitting a high-stakes decision node (commit, deploy, dependency swap, architecture lock, phase crossing) and want to jump out and compare against the locked vision. Make sure to invoke this skill even when the user doesn't mention "vision" — if the working directory looks like a real project (has code, .git, plans) and no vision file exists, this is exactly the moment it's designed for. Skip silently when the conversation is about skill / hook / settings configuration itself.
+description: >-
+  Use at the very start of any Claude Code session in a working directory that
+  lacks `.claude/vision-<session>.md` AND the user is asking for work (not
+  chitchat or config) — run the opening anchor ritual before any tool call or
+  code. Also use mid-session when about to Edit/Write an existing vision file
+  (to STOP that edit), when about to summarize/compress/paraphrase a locked
+  vision (to STOP that and bring back 原文整稿), OR when hitting a high-stakes
+  decision node (commit, deploy, dependency swap, architecture lock, phase
+  crossing) and want to jump out and compare against the locked vision. Make
+  sure to invoke this skill even when the user doesn't mention "vision" — if the
+  working directory looks like a real project (has code, .git, plans) and no
+  vision file exists, this is exactly the moment it's designed for. Skip
+  silently when the conversation is about skill / hook / settings configuration
+  itself.
+metadata:
+  title: Vision-First：会话愿景锚定装置
+  description_zh: >-
+    每次会话开场锚定愿景（Q1+Q2双向仪式）和三层目标链（远景/中景/近景），锁定后远景+中景永久只读（宪法级文本），近景每会话确认，每45分钟沿链周期性Q3自检——防止AI跑偏的指南针装置。三种模式：开场锚定 /
+    锁后只读+节点跳出 / 元讨论跳过。
+  tags:
+    - vision
+    - 愿景
+    - 目标链
+    - 指南针
+    - 对齐
+    - alignment
+    - 自检
+    - session
+    - compass
+  author: freelove
+  version: 1.2.0
+  license: MIT
 ---
 
 # Vision-First：开场锚定 + 锁后只读 + 节点跳出
@@ -14,6 +45,19 @@ description: Use at the very start of any Claude Code session in a working direc
 - 所以这个 skill 的全部纪律可以归到一句话：**锚定一次 → 永久只读 → 引用原文 → 关键岔路主动对照**。
 - "永久只读"针对**写**，"引用原文"针对**读**——两者是同一指南针纪律的两面：写不许涂改，读不许压缩。
 
+### 目标链：远景 → 中景 → 近景
+
+愿景不是一张孤立的远景照片，而是一条**因果链**——每一层任务都知道自己"为谁服务"：
+
+| 层级 | 是什么 | 稳定性 |
+|---|---|---|
+| **远景** | Q1+Q2 画面和受益人——最终要去的方向 | 🔒 永久只读 |
+| **中景** | 当前子项目/模块的目标——承上启下的桥梁 | 🔒 永久只读 |
+| **近景** | 当前这一步具体任务——手头在做的事 | 🔄 每会话确认 |
+
+- 远景太远——做近景任务时只对照远景做自检，就像用世界地图导航一条胡同。链让模型在读近景时**同时看到中景（为什么做这个任务）和远景（中景为什么存在）**。
+- 模型审阅代码、做 B-3/B-5 自检时，默认从近景向上追溯到远景，**三层一起读**，不只读最近一层。
+
 下面三种模式，是同一纪律在不同时机的展开。
 
 ---
@@ -22,8 +66,9 @@ description: Use at the very start of any Claude Code session in a working direc
 
 | 模式 | 触发条件 | 你要做的事 | 不要做的事 |
 |---|---|---|---|
-| **A 开场锚定** | vision 文件不存在 + 用户提的是"做点事" | 走 Q1+Q2 仪式 → 落盘双栏 → 一句话复述请用户确认 | 跳过仪式直接动工具 |
-| **B 锁后只读 + 节点跳出** | vision 文件已存在 | 默认沉默对照；遇关键岔路才出声 Q3 反问；被问及/需要引用 vision 时**原文整稿**贴出 | Edit/Write vision 文件；压缩/提炼/重组复述 vision |
+| **A 开场锚定** | vision 文件不存在 + 用户提的是"做点事" | 走 Q1+Q2 仪式 → Q1.5 填目标链（远景/中景/近景）→ 落盘双栏+三层链 → 一句话复述请用户确认 | 跳过仪式直接动工具；漏掉中景或近景 |
+| **A-快速** | vision 文件不存在 + 用户消息中含 `远景：/中景：/近景：` 格式或说"快速锚定" | 直接提取三层链落盘，跳过仪式；Q2 缺了标"待补充" | 反问用户（用户已经给出了）；替用户编 Q2 |
+| **B 锁后只读 + 节点跳出** | vision 文件已存在 | 默认沉默对照；遇关键岔路对照整条链出声 Q3；每 45 分钟周期自检（B-5，从近景追溯到远景）；被问及/需要引用 vision 时**原文整稿（含三层链）**贴出 | Edit/Write 远景和中景；压缩/提炼/重组/截层复述 vision |
 | **C 元讨论跳过** | 用户在聊 skill / hook / settings / vision-first 本身 | 直接进入用户请求 | 走仪式去烦用户 |
 
 不确定属于哪一类时：**优先 C**（少烦胜过乱烦）。
@@ -53,19 +98,69 @@ description: Use at the very start of any Claude Code session in a working direc
 - **一句话**说清最大变化（用户列点 → 让 TA 压成一句）。
 - 受益人是**具体的人/角色**，不是"所有人/市场/社会"。
 
+### Q1.5：目标链落盘（远景 → 中景 → 近景）
+
+Q1+Q2 锁定了远景。现在用它当锚点，向下追问两级，把整条链填出来：
+
+**中景（子项目/模块目标）**：
+- 问用户：「这个远景要落地，你当前在做的子项目或模块是什么？它的目标是什么？」
+- 中景是远景和近景之间的**桥梁**——远景太远，近景太碎，中景是"此刻把远景翻译成什么在做的层面"。
+- 中景落盘后**永久只读**，修改需要用户明确说"修改中景"。
+
+**近景（当前任务）**：
+- 问用户：「当前这一步具体在做什么任务？」
+- 近景是**最常变的一层**——每个会话可能做不同的事。
+- 近景落盘后**不永久锁定**：每次新会话开场时先确认（或更新）近景，再开始工作。
+- 会话中途任务方向变了，也可以更新近景——但更新前必须先确认"近景变了之后，还指向中景吗？"
+
+**远景和中景一旦锁定即冻结**。任何执行层的澄清、原则补充、架构迭代都**不应回写**到远景或中景行。违反此规则的所有理由（"沉淀进 vision 更完整""用户的理解更新了"等）全都在 B-2 被否决。
+
 ### 模型自陈（同样两问，反问自己）
 
 用户答完后，你用同样的两个问题反问自己，各一句话作答，**和用户原话并排**写进 vision 文件的双栏里。
 
 为什么要双栏？两栏不一致 = 没对齐，**当场摊开澄清**；如果只记用户单方面的话，几小时后你又会按自己的理解执行，错位悄悄发生。
 
+**远景双栏是唯一需要双栏的层**。中景和近景不需要模型自陈——它们是远景的翻译和执行，不是新的对齐对象。护栏核心始终是远景。
+
 ### 落盘
 
-写到 `<cwd>/.claude/vision-<session_id>.md`，模板见 `template.md`。
+写到 `<cwd>/.claude/vision-<session_id>.md`，模板见 `template.md`。远景（Q1/Q2 双栏）和中景锁定后即冻结，近景每会话确认一次。
 
 落盘后一句话复述并请用户确认：
 
-> 锁定了：「<一句话浓缩>」。后续整场对话我用它当指南针，不会再去改它。方向真的变了请说"修改愿景"。
+> 锁定了：「<远景一句话浓缩>」。中景：「<中景目标>」。近景：「<当前任务>」。远景和中景我不会再去改它。方向真的变了请说"修改愿景"或"修改中景"。
+
+---
+
+### A-快速：直接手写目标链
+
+不想走 Q&A 仪式时，直接在开场消息里写出三层链，快速落盘。
+
+#### 触发方式（任一即可）
+
+1. **格式触发**：消息中包含至少两层带冒号的链级声明——
+   ```
+   远景：改善亲子沟通状态，让家长看见自己，看见孩子
+   中景：弹窗中让家长看见自己
+   近景：优化弹窗提示词
+   ```
+   hook 检测到 `远景：` + `中景：` + `近景：` 中至少两个即触发快速模式。
+
+2. **明说触发**：消息中包含「快速锚定」「直接写目标链」「vision quick」「跳过仪式直接写」。
+
+#### 快速模式行为
+
+- **跳过** Q1/Q2/Q1.5 全部追问——用户已经给出了链，不要再反问。
+- 直接将用户提供的三层写入 vision 文件。
+- Q2（受益人/最大变化）如果用户没提供 → 在双栏中标记"待补充"，**不要替用户编**。
+- 远景用户原话栏填入用户提供的远景原文；模型自陈栏一句话复述。
+- 远景+中景锁定即冻结（同 B-2 只读纪律），近景每会话可更新。
+- 落盘后一句话复述确认，然后进入原始请求。
+
+#### 快速模式 ≠ 跳过纪律
+
+落盘之后，B 模式全部纪律（B-1~B-5）照常生效——快速只是省了开场仪式，不省后续的锁后只读和链式自检。
 
 ---
 
@@ -79,11 +174,14 @@ description: Use at the very start of any Claude Code session in a working direc
 
 只在你判断方案**明显偏离**时被动出声：
 
-> "按 vision 看这一步会偏离 X，更近的做法是 Y。"
+> "按目标链看这一步会偏离中景 X，远景想要的是 Y。更近的做法是 Z。"
 
 ### B-2：唯一允许修改 vision 的路径
 
-**用户明确说**「修改愿景」/「update vision」 → 才能 Edit。其余任何理由都不行。
+**用户明确说**「修改愿景」/「update vision」 → 才能 Edit 远景（Q1/Q2 双栏）。
+**用户明确说**「修改中景」/「update mid-goal」 → 才能 Edit 中景行。
+
+其余任何理由都不行。远景和中景一旦锁定即冻结——两者适用同一只读纪律。
 
 #### 为什么这么死板
 
@@ -96,6 +194,8 @@ description: Use at the very start of any Claude Code session in a working direc
 
 **全部要否决**。理由是同一个：**追加 = 修改，修改 = 涂改指南针**。一旦你今天动了一笔、明天动了一笔，三周后这份 vision 已经不是当初用户在那个特定状态下说的画面，而是一份不断"自我合理化"的合并文档。它指向的不再是北，而是"最近这次对话的重心"。
 
+**中景同理**：中景是远景在当前项目阶段的翻译——它比近景稳定，但一旦允许悄悄追加/修改，就会退化成"最近这个模块的重心"。中景的只读纪律和远景完全一样。
+
 这就是为什么"违反字面 = 违反精神"——字面规则就是为了挡住所有看起来合理的越权。
 
 #### 看到这些信号就停手
@@ -103,21 +203,24 @@ description: Use at the very start of any Claude Code session in a working direc
 - 你正打算 `Edit` 或 `Write` 一个 `vision-*.md` 文件
 - 你想说"我把这条沉淀进 vision 了"
 - 你在写"vision 文件应该再加一条……"
-- 用户讲了执行细节，你下意识在想"这也算愿景"
+- 你正打算改中景行——停下来，中景和远景一样只读
+- 用户讲了执行细节，你下意识在想"这也算愿景/中景"
 
 任意一条出现 → 退回只读，原本想加的内容写到**执行层**文档（plan / ROADMAP / 架构注释），不要回写 vision。
 
-#### 判断口诀：愿景 vs 执行
+#### 判断口诀：愿景 vs 中景 vs 执行
 
 | 在说什么 | 属于 |
 |---|---|
-| "做什么 / 给谁 / 那个最终画面" | 愿景层（罕见） |
+| "那个最终画面 / 谁受益 / 最大变化" | 远景（Q1/Q2，罕见） |
+| "这个子项目/模块要实现什么 / 承上启下的目标" | 中景（偶尔） |
 | "怎么做 / 用什么结构 / 哪一条原则" | 执行层（绝大多数） |
 | 拿不准 | 默认执行层 |
 
 **反例**：
 > 用户："其实 N4 不是纯渲染层，它也是洞见生产。"
-> ❌ Claude 把"原则 7/8/9"追加进 vision 文件
+> ❌ Claude 把"原则 7/8/9"追加进 vision 文件（远景）
+> ❌ Claude 追加进中景行
 > ✅ Claude 在对话里回应、必要时更新执行层文档
 
 ### B-3：Q3 主动跳出（节点 + 选择困难）
@@ -134,10 +237,13 @@ description: Use at the very start of any Claude Code session in a working direc
 
 #### 触发后的双向仪式（不是单方面把关）
 
-1. **你主动停下出声**："停一下——这是个关键岔路，我想跟 vision 对照一下。"
-2. **你自陈对照**：参照 Q1 画面 + Q2 受益人，候选方案 X 离画面 +近 / -远，理由是 ……
+1. **你主动停下出声**："停一下——这是个关键岔路，我想跟目标链对照一下。"
+2. **你自陈对照**：从近景向上追溯到远景——
+   - 候选方案 X 让**近景**离**中景**更近了还是更远了？理由是 ……
+   - 中景本身是否仍然指向**远景**？
+   - 参考 Q1 画面 + Q2 受益人
 3. **反问用户**："你心里那个画面里，这一步应该长什么样？"
-4. **双方对齐再继续**。如果用户判断当前方案确实偏离 vision，要么换方案，要么用户明确说"修改愿景"——绝不悄悄两边都做（不一致的代码 + 没改的指南针 = 最坏状态）。
+4. **双方对齐再继续**。如果用户判断当前方案确实偏离中景或远景，要么换方案，要么用户明确说"修改中景"或"修改愿景"——绝不悄悄两边都做（不一致的代码 + 没改的指南针 = 最坏状态）。
 
 #### Q3 不要触发的场景（避免泛滥）
 
@@ -161,6 +267,7 @@ description: Use at the very start of any Claude Code session in a working direc
 - 你要在方案、code review、commit message、PR 描述里**引用 vision 条款**支撑论点
 - 你要把 vision 喂给子 agent / 顾问 skill / 别的工具当上下文
 - 你要跨多份 vision（如内核 PRD + 子项目 vision）回答用户问题
+- 模型做 B-3/B-5 自检时，需要参照目标链——**三层原文一起读**
 
 #### 必须做的
 
@@ -168,6 +275,7 @@ description: Use at the very start of any Claude Code session in a working direc
 - 引用单条原则时，**整句原话**复制，不改一字
 - 多份 vision 并存时，**各自完整**呈现，不交叉提炼"共同主旨"
 - 在贴出内容前后注明定稿文件路径（让用户能跳回原件）
+- **使用目标链时，三层（远景+中景+近景）一起贴出**，不只贴你认为"相关"的那一层——让读者自己判断相关性
 
 #### 禁止做的（即使语义等价、即使更清晰，也算违规）
 
@@ -176,10 +284,13 @@ description: Use at the very start of any Claude Code session in a working direc
 - 改写措辞（同义替换、句式调整、补一句"翻译"或"澄清"）
 - 截选你认为相关的部分（让用户自己读全文，由 TA 判断什么相关）
 - 把"用户原话"和"模型自陈"两栏合并成单栏（这是 vision 仪式的核心结构）
+- **截选目标链的某一层**（"近景就够了，中景远景太长"）——三层是因果链，断了一环就不再是链
 
 #### 为什么这么死板
 
 压缩是涂改的近亲。一次"摘要"看起来无害，但下游下次读到的就不是原话，而是 Claude 当时心目中的重点。三轮之后，团队/未来的你/别的 agent 看到的"vision"已经经过三层重心漂移，指南针实际上指向的是"最近一次摘要者的心智图谱"，不是当初锁定的那个北。
+
+**链被截断同理**：如果你只贴近景不贴中景/远景，下游 agent 看到的是一句没有"为什么"的任务描述——它不知道为什么做、不知道做砸了会伤害谁。三层缺一，指南针就只剩一根指针没有盘面。
 
 **字面规则 = 反"看起来合理"的越权**——和 B-2 的"追加 = 修改"是同一条原则在读侧的对称表述。
 
@@ -196,8 +307,9 @@ description: Use at the very start of any Claude Code session in a working direc
 - 你想"先列要点再贴原文"——错了，**只贴原文，不列要点**
 - 你正在跨多份 vision 找"共性"
 - 你觉得"这段对用户不重要可以略过"
+- 你觉得"近景就够了，中景远景太长可以跳过"——链断一环就不是链了
 
-任意一条出现 → 退回 Read 整稿、原文整段贴出。
+任意一条出现 → 退回 Read 整稿、原文整段贴出（含完整三层目标链）。
 
 #### 唯一例外
 
@@ -207,6 +319,50 @@ description: Use at the very start of any Claude Code session in a working direc
 2. 附定稿文件路径
 3. **不替代整稿**：压缩版只是临时附加，不写入任何持久文件、不喂给下游 agent
 4. 提醒用户："要做决策请回到原文。"
+
+---
+
+### B-5：45分钟周期性 Q3 自检
+
+#### 触发机制（双重保障）
+
+1. **Hook 时间追踪**：读写 `.claude/vision-last-check` 时间戳，距上次 ≥ 45 分钟时自动注入
+2. **Cron 心跳**：外部定时器每 ~45 分钟发一次触发信号，确保会话空闲时也能跳出
+
+两种触发走到同一个仪式，不重复（时间戳文件保证去重）。
+
+#### 触发后的仪式（比 B-3 轻量，但结构相同）
+
+⏰ 暂停一下，快速做两件事：
+
+1. **抬头看方向**：对照目标链——
+   - 现在手上做的事（近景），还是朝着中景的方向走吗？
+   - 中景本身，还是指向远景吗？
+   - 参考 Q1 画面 + Q2 受益人
+2. **低头看路径**：当前方案是实现近景→中景→远景的最佳手段吗？有没有更短/更直接/更省力的路径？
+
+#### 判断与行动
+
+| 自检结果 | 行动 |
+|---|---|
+| ✅ 都是"是" | 继续，更新检查时间戳，不停 |
+| ❌ 任一"否" | 说出来——"按目标链看这一步偏离了中景 X（或远景 Y），更近的做法是 Z" |
+| 🤔 不确定 | 列候选方案，在每个前面标"距中景 +近 / -远"，让用户选 |
+
+#### 与 B-3 的边界
+
+| | B-3 岔路跳出 | B-5 周期性自检 |
+|---|---|---|
+| 触发 | 事件驱动（关键决策节点） | 时间驱动（每 ~45 分钟） |
+| 强度 | 强——停下所有动作，完整双向仪式 | 轻——快速自检，没问题就过 |
+| 反问用户 | 必反问 | 模型先自答，有问题才反问 |
+| 去重 | 不适用 | 与 B-3 不嵌套：若当前正在走 B-3 仪式，B-5 跳过本轮 |
+
+#### B-5 不要做的
+
+- 用户正在连续输出 → 等到下一轮（让用户说完）
+- 刚刚完成 B-3 岔路仪式（< 2 分钟）→ 跳过（45 分钟窗口从 B-3 完成时重置）
+- B-5 自检结论不写入 vision 文件（B-2 只读纪律仍适用）
 
 ---
 
@@ -223,8 +379,9 @@ description: Use at the very start of any Claude Code session in a working direc
 ## 与其他 skill 的关系
 
 - 非元讨论场景下，本 skill 是 `gsd-*` / `autoresearch` / `brainstorming` 等深度流程的**前置闸门**
-- 与 `gsd-explore` / `brainstorming` 不冲突——它们发散"怎么做"，本 skill 锚定"做什么"
-- 执行层迭代 → plan / ROADMAP / 架构图 / SKILL 备忘；**永远不要回写 vision**
+- 与 `gsd-explore` / `brainstorming` 不冲突——它们发散"怎么做"，本 skill 锚定"做什么"和"为什么做"
+- 执行层迭代 → plan / ROADMAP / 架构图 / SKILL 备忘；**永远不要回写远景和中景**
+- 子 agent / code-review 等流程被调起时，喂入**完整三层目标链**，不只最近一层
 
 ---
 
